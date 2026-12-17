@@ -24,6 +24,7 @@ addon.db = {
         alwaysShowIdInfo  = true,
         altShowAll        = false,                  --hold ALT/CTRL to show every element, even hidden ones
         altSpinModel      = false,                  --hold ALT/CTRL to spin the 3D model
+        modelPosition     = "topRight",             --3D model spot: topRight|topLeft|right|left
         fadeOut           = false,                  --keep Blizzard's fade-out instead of hiding at once
         skinMoreFrames    = true,
         headerFont        = "default",

@@ -22,13 +22,32 @@ local function ApplyZoom(model)
     end
 end
 
+-- general.modelPosition -> point on the model, point on the tooltip, x, y.
+-- topRight is where the model always sat before the setting existed.
+local modelPoints = {
+    topRight = { "BOTTOMRIGHT", "TOPRIGHT", 8, -16 },
+    topLeft  = { "BOTTOMLEFT",  "TOPLEFT",  -8, -16 },
+    right    = { "TOPLEFT",     "TOPRIGHT", 0, 0 },
+    left     = { "TOPRIGHT",    "TOPLEFT",  0, 0 },
+}
+
+local function PlaceModel(tip)
+    local position = addon.db.general.modelPosition
+    if (not modelPoints[position]) then position = "topRight" end
+    if (tip.model.position == position) then return end
+    local p = modelPoints[position]
+    tip.model.position = position
+    tip.model:ClearAllPoints()
+    tip.model:SetPoint(p[1], tip, p[2], p[3], p[4])
+end
+
 LibEvent:attachTrigger("tooltip:init", function(self, tip)
     if (tip ~= GameTooltip) then return end
     if (not tip.model) then
         tip.model = CreateFrame("PlayerModel", nil, tip)
         tip.model:SetSize(100, 100)
         tip.model:SetFacing(-0.25)
-        tip.model:SetPoint("BOTTOMRIGHT", tip, "TOPRIGHT", 8, -16)
+        PlaceModel(tip)
         tip.model:Hide()
         tip.model:SetScript("OnUpdate", function(self, elapsed)
             if (addon.db.general.altSpinModel and (IsControlKeyDown() or IsAltKeyDown())) then
@@ -72,6 +91,7 @@ end
 LibEvent:attachTrigger("tooltip:unit", function(self, tip, unit)
     if (tip ~= GameTooltip) then return end
     if (not UnitIsVisible(unit)) then return end
+    PlaceModel(tip)
     if (addon.db.unit.player.showModel and UnitIsPlayer(unit)) then
         ShowModel(tip.model, unit, nil)
     elseif (addon.db.unit.npc.showModel and not UnitIsPlayer(unit)) then

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.3 (unreleased)
+
+- New **General → 3D Model Position**: put the model above the tooltip on the right (as before) or the
+  left, or beside it on either side (requested on CurseForge).
+- The settings pages could all come up blank while the addon itself worked (reported by
+  user_t2by7u6p2aoqv5s6). They were only built from one game event, and an error in any other handler of
+  that event (including other addons sharing the same event library) skipped them. They now also build
+  the first time you open them, and one bad saved setting no longer stops the rest of the page.
+
 ## 1.1.2 (2026-11-18)
 
 - Holding ALT or CTRL no longer adds every hidden line to the tooltip or spins the 3D model, which got

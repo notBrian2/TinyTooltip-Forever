@@ -595,6 +595,7 @@ local options = {
         { keystring = "general.fadeOut",            type = "checkbox" },
         { keystring = "general.altShowAll",         type = "checkbox" },
         { keystring = "general.altSpinModel",       type = "checkbox" },
+        { keystring = "general.modelPosition",      type = "dropdown", dropdata = {"topRight","topLeft","right","left"} },
         { keystring = "item.coloredItemBorder",     type = "checkbox" },
         { keystring = "item.showItemIcon",          type = "checkbox" },
         { keystring = "quest.coloredQuestBorder",   type = "checkbox" },
@@ -831,21 +832,37 @@ local function InitOptions(list, parent, height)
             elseif (v.type == "dropdown" or v.type == "dropdownslider") then offsetX = -15
             elseif (v.type == "anchor") then offsetX = -15
             else offsetX = 0 end
-            element = widgets[v.type](widgets, parent, v)
-            element:SetPoint("TOPLEFT", parent.anchor, "BOTTOMLEFT", offsetX, -(i*height))
+            -- one bad saved value must not stop the rest of the page from being built
+            local ok, err = pcall(function()
+                element = widgets[v.type](widgets, parent, v)
+                element:SetPoint("TOPLEFT", parent.anchor, "BOTTOMLEFT", offsetX, -(i*height))
+            end)
+            if (not ok) then geterrorhandler()(err) end
         end
     end
 end
 
-LibEvent:attachEvent("VARIABLES_LOADED", function()
-    InitOptions(options.general, frame, 32)
+-- The pages used to be built only from VARIABLES_LOADED. LibEvent stops at the first handler
+-- that errors, and other addons share that library, so one error elsewhere left every page
+-- blank. Build on that event as before, or on the first page shown if it never got here.
+local built
+local function BuildOptions()
+    if (built) then return end
+    built = true
+    InitOptions(options.general, frame, 30)
     InitOptions(options.pc, framePC, 29)
     InitOptions(options.npc, frameNPC, 27)
     InitOptions(options.statusbar, frameStatusbar, 36)
     InitOptions(options.spell, frameSpell, 32)
     InitOptions(options.font, frameFont, 32)
-    InitVariablesFrame()
-end)
+    local ok, err = pcall(InitVariablesFrame)
+    if (not ok) then geterrorhandler()(err) end
+end
+
+LibEvent:attachEvent("VARIABLES_LOADED", BuildOptions)
+for _, page in ipairs({frame, framePC, frameNPC, frameStatusbar, frameSpell, frameFont, frameVariables}) do
+    page:HookScript("OnShow", BuildOptions)
+end
 
 compat.AddOptionsCategory(frame)
 compat.AddOptionsCategory(framePCScrollFrame, frame)
