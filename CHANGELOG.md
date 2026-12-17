@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.3 (unreleased)
+## 1.1.3 (2026-12-17)
 
 - New **General → 3D Model Position**: put the model above the tooltip on the right (as before) or the
   left, or beside it on either side (requested on CurseForge).
