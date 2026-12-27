@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.4 (2026-12-27)
+
+- New **General → Hide Item Sell Price**: hides Blizzard's "Sell Price" line on items, for when another
+  addon such as Auctionator already shows the price. Off by default (requested by Spoolin).
+
 ## 1.1.3 (2026-12-17)
 
 - New **General → 3D Model Position**: put the model above the tooltip on the right (as before) or the

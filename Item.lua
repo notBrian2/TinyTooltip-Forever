@@ -42,6 +42,13 @@ LibEvent:attachTrigger("tooltip:item", function(self, tip, link)
     ItemIcon(tip, link)
 end)
 
+-- Blizzard's own "Sell Price" line: returning true from a line pre-call skips the line.
+if (TooltipDataProcessor and TooltipDataProcessor.AddLinePreCall and Enum.TooltipDataLineType and Enum.TooltipDataLineType.SellPrice) then
+    TooltipDataProcessor.AddLinePreCall(Enum.TooltipDataLineType.SellPrice, function()
+        return addon.db.item.hideSellPrice
+    end)
+end
+
 if (EmbeddedItemTooltip_OnTooltipSetItem) then hooksecurefunc("EmbeddedItemTooltip_OnTooltipSetItem", function(self)
     local tip = self:GetParent()
     if (not tip or tip:GetObjectType() ~= "GameTooltip") then return end

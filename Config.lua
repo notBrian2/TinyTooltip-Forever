@@ -108,6 +108,7 @@ addon.db = {
     item = {
         coloredItemBorder = true,  --邊框按品質染色
         showItemIcon = false,      --物品圖標
+        hideSellPrice = false,     --hide Blizzard's "Sell Price" line
     },
     spell = {
         borderColor = {0.6, 0.6, 0.6, 0.8},

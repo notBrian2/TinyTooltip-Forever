@@ -31,6 +31,7 @@ addon.L = {
    
     ["item.coloredItemBorder"]              = "Цвет границы предмета",
     ["item.showItemIcon"]                   = "Отображение значка предмета",
+    ["item.hideSellPrice"]                  = "Скрыть цену продажи предмета",
     ["quest.coloredQuestBorder"]            = "Окрасить границу задания",
    
     ["unit.player.anchor.position"]         = "Положение",

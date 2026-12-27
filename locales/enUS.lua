@@ -10,6 +10,7 @@ addon.L = {
     ["general.altShowAll"]       = "Hold ALT/CTRL to Show All Lines (even hidden ones)",
     ["general.altSpinModel"]     = "Hold ALT/CTRL to Spin the 3D Model",
     ["general.modelPosition"]    = "3D Model Position",
+    ["item.hideSellPrice"]       = "Hide Item Sell Price",
     ["dropdown.topRight"]        = "above, right",
     ["dropdown.topLeft"]         = "above, left",
     ["dropdown.right"]           = "right side",

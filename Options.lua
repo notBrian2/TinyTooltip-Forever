@@ -598,6 +598,7 @@ local options = {
         { keystring = "general.modelPosition",      type = "dropdown", dropdata = {"topRight","topLeft","right","left"} },
         { keystring = "item.coloredItemBorder",     type = "checkbox" },
         { keystring = "item.showItemIcon",          type = "checkbox" },
+        { keystring = "item.hideSellPrice",         type = "checkbox" },
         { keystring = "quest.coloredQuestBorder",   type = "checkbox" },
         { keystring = "general.alwaysShowIdInfo",   type = "checkbox" },
         { keystring = "general.SavedVariablesPerCharacter",   type = "checkbox" },

@@ -31,6 +31,7 @@ addon.L = {
     
     ["item.coloredItemBorder"]              = "物品邊框染色",
     ["item.showItemIcon"]                   = "顯示物品圖標",
+    ["item.hideSellPrice"]                  = "隱藏物品售價",
     ["quest.coloredQuestBorder"]            = "任務邊框染色",
     
     ["unit.player.anchor.position"]         = "框架錨點",
