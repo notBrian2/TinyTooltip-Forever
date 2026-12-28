@@ -632,7 +632,9 @@ addon.colorfunc.class = function(raw)
 end
 
 addon.colorfunc.level = function(raw)
-    local color = compat.GetDifficultyColor(raw.effectiveLevel>0 and raw.effectiveLevel or 999)
+    local level = raw.effectiveLevel > 0 and raw.effectiveLevel or 999
+    local getColor = GetCreatureDifficultyColor or GetQuestDifficultyColor or compat.GetDifficultyColor
+    local color = getColor(level)
     return color.r, color.g, color.b, addon:GetHexColor(color)
 end
 
