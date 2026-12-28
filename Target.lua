@@ -30,18 +30,72 @@ end
 
 -- True when the tooltip shows the mouseover unit (not an item or spell while a unit is moused over)
 local function ShowsMouseover(tip)
+    if (tip.tinyRestrictedUnit) then
+        if (tip.tinyRestrictedUnit == "mouseover") then return true end
+        -- hovering a unit frame also makes its unit the mouseover, so a hidden answer counts as yes
+        local same = UnitIsUnit(tip.tinyRestrictedUnit, "mouseover")
+        return compat.issecret(same) or same
+    end
     local unit = select(2, tip:GetUnit())
     if (not unit or compat.issecret(unit)) then return false end
     return unit == "mouseover" or nosecret(UnitIsUnit(unit, "mouseover"))
 end
 
+-- Experimental: the target's name is hidden from addons, but a font string can still show it. The
+-- line can't be found by its text afterwards, so tip.tinyTargetLine remembers which one it is.
+local function ShowRestrictedTarget(tip)
+    local unit = "mouseovertarget"
+    local ok, name = pcall(compat.UnitNameAndRealm, unit)
+    if (not ok or not name) then name = UnitName(unit) end
+    if (not name) then return end
+    local r, g, b = addon:GetRestrictedColor(UnitIsPlayer(unit) and "class" or "reaction", unit)
+    local index = tip.tinyTargetLine or select(2, addon:FindLine(tip, "^"..TARGET..":"))
+    if (not index) then
+        tip:AddLine(" ")
+        index = tip:NumLines()
+    end
+    tip.tinyTargetLine = index
+    local line = _G[tip:GetName() .. "TextLeft" .. index]
+    line:SetFormattedText("|cffffd200%s:|r %s", TARGET, name)
+    if (r) then line:SetTextColor(r, g, b) end
+    tip:Show()
+end
+
+-- Text that was hidden once makes the line read as hidden from then on; ClearText undoes that, so
+-- the next tooltip's line can be read again.
+local function ForgetTargetLine(tip)
+    local index = tip.tinyTargetLine
+    if (not index) then return end
+    tip.tinyTargetLine = nil
+    local line = _G[tip:GetName() .. "TextLeft" .. index]
+    if (line and line.ClearText) then line:ClearText() end
+end
+
+LibEvent:attachTrigger("tooltip:cleared, tooltip:hide", function(self, tip)
+    if (tip.tinyTargetLine) then addon:TryRestricted(ForgetTargetLine, tip) end
+end)
+
 local function UpdateTargetLine(tip)
-    if (not UnitExists("mouseover") or addon:IsUnitRestricted("mouseover")) then return end
+    if (not UnitExists("mouseover")) then return end
+    local experimental = addon:StylesRestricted()
+    if (addon:IsUnitRestricted("mouseover") and not experimental) then return end
     if (not ShowsMouseover(tip)) then return end
     if (addon.db.unit.player.showTarget and UnitIsPlayer("mouseover"))
         or (addon.db.unit.npc.showTarget and not UnitIsPlayer("mouseover")) then
-        local line = addon:FindLine(tip, "^"..TARGET..":")
+        if (experimental and UnitExists("mouseovertarget") and addon:IsUnitRestricted("mouseovertarget")) then
+            addon:TryRestricted(ShowRestrictedTarget, tip)
+            return
+        end
         local text = GetTargetString("mouseovertarget")
+        if (tip.tinyTargetLine) then
+            -- the hidden target is gone or changed to one that can be read: reuse its line
+            local shown = _G[tip:GetName() .. "TextLeft" .. tip.tinyTargetLine]
+            shown:SetTextColor(1, 0.82, 0)
+            shown:SetText(text and format("%s: %s", TARGET, text) or nil)
+            tip:Show()
+            return
+        end
+        local line = addon:FindLine(tip, "^"..TARGET..":")
         if (line and not text) then
             addon:HideLine(tip, "^"..TARGET..":")
             tip:Show()
@@ -107,4 +161,8 @@ LibEvent:attachTrigger("tooltip:unit", function(self, tip, unit)
             end
         end
     end
+end)
+
+LibEvent:attachTrigger("tooltip:unit:restricted", function(self, tip)
+    if (tip == GameTooltip) then addon:TryRestricted(UpdateTargetLine, tip) end
 end)

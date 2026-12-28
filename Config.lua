@@ -22,6 +22,8 @@ addon.db = {
         statusbarTexture  = "Interface\\AddOns\\TinyTooltip\\texture\\StatusBar", --HP材質
         anchor            = { position = "cursorRight", hiddenInCombat = false, returnInCombat = true, returnOnUnitFrame = false, cp = "BOTTOM", p = "BOTTOMRIGHT", }, --鼠標位置 default|cursor|static|cursorRight
         alwaysShowIdInfo  = true,
+        neverShowIds      = false,                  --never add item/spell/quest IDs, not even with SHIFT/CTRL/ALT
+        restrictedTooltips = true,                  --experimental: style units whose details the game hides (instances, PvP)
         altShowAll        = false,                  --hold ALT/CTRL to show every element, even hidden ones
         altSpinModel      = false,                  --hold ALT/CTRL to spin the 3D model
         modelPosition     = "topRight",             --3D model spot: topRight|topLeft|right|left

@@ -26,6 +26,10 @@ addon.L = {
     ["general.anchor.hiddenInCombat"]       = "戰鬥時隱藏",
     ["general.anchor.returnOnUnitFrame"]    = "UnitFrame上固定",
     ["general.alwaysShowIdInfo"]            = "始終顯示id信息(關閉後按住alt/shift顯示)",
+    ["general.neverShowIds"] = "從不顯示ID(按住SHIFT/CTRL/ALT也不顯示)",
+    ["general.restrictedTooltips"] = "實驗性：團隊/副本/戰場滑鼠提示",
+    ["restricted.error"] = "實驗性的團隊/副本/戰場滑鼠提示出錯，請在CurseForge頁面回報：",
+    ["notice.text"] = "本次更新：TinyTooltip現在也會美化團隊、副本和戰場中的滑鼠提示，遊戲在這些地方會對插件隱藏部分資訊。\n\n|cffffd200此功能為實驗性質，可能還無法正常運作。|r可以在設定中關閉：General > 實驗性：團隊/副本/戰場滑鼠提示。\n\n如果發現問題，請在CurseForge頁面回報：",
     ["general.skinMoreFrames"]              = "樣式應用于更多框架 |cffcccc33(重載生效)|r",
     ["general.SavedVariablesPerCharacter"]  = "為每個角色保存獨立配置",
     

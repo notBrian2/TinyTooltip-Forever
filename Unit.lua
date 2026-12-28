@@ -13,6 +13,7 @@ local FACTION_ALLIANCE = FACTION_ALLIANCE
 
 local addon = TinyTooltip
 local nosecret = select(2, ...).compat.nosecret
+local issecret = select(2, ...).compat.issecret
 
 local function strip(text)
     return (text:gsub("%s+([|%x%s]+)<trim>", "%1"))
@@ -69,7 +70,8 @@ local function ShowBigFactionIcon(tip, config, raw)
         tip.BigFactionIcon:Show()
         tip.BigFactionIcon:SetTexture("Interface\\Timer\\".. raw.factionGroup .."-Logo")
         tip:Show()
-        tip:SetMinimumWidth(tip:GetWidth() + 20)
+        local width = tip:GetWidth()
+        if (not issecret(width)) then tip:SetMinimumWidth(width + 20) end
     end
 end
 
@@ -176,6 +178,7 @@ end
 -- In case the client adds default lines after the tooltip was built, check again on each tick.
 LibEvent:attachTrigger("tooltip:cleared, tooltip:hide", function(self, tip)
     tip.tinyUnitRows = nil
+    tip.tinyRestrictedUnit = nil
 end)
 
 GameTooltip:HookScript("OnUpdate", function(self, elapsed)
@@ -196,6 +199,57 @@ LibEvent:attachTrigger("tooltip:unit", function(self, tip, unit)
     else
         NonPlayerCharacter(tip, unit, addon.db.unit.npc, raw)
     end
+end)
+
+-- Experimental: a unit whose details the game hides (instances, battlegrounds). Blizzard's lines
+-- can't be read, so they stay; only colours and the faction logo are added. Target.lua adds the target.
+LibEvent:attachTrigger("tooltip:unit:restricted", function(self, tip, unit)
+    local isPlayer = UnitIsPlayer(unit)
+    local config = isPlayer and addon.db.unit.player or addon.db.unit.npc
+    local dead = config.grayForDead and UnitIsDeadOrGhost(unit)
+    addon:TryRestricted(function()
+        local name = config.elements.name
+        if (dead) then
+            for i = 1, tip:NumLines() do
+                _G[tip:GetName() .. "TextLeft" .. i]:SetTextColor(0.7, 0.7, 0.7)
+            end
+        elseif (name.enable) then
+            local r, g, b = addon:GetRestrictedColor(name.color, unit)
+            if (r) then _G[tip:GetName() .. "TextLeft1"]:SetTextColor(r, g, b) end
+        end
+    end)
+    addon:TryRestricted(function()
+        if (dead) then
+            LibEvent:trigger("tooltip.style.border.color", tip, 0.6, 0.6, 0.6)
+            return
+        end
+        local r, g, b = addon:GetRestrictedColor(config.coloredBorder, unit)
+        if (r) then
+            LibEvent:trigger("tooltip.style.border.color", tip, r, g, b)
+        else
+            LibEvent:trigger("tooltip.style.border.color", tip, unpack(addon.db.general.borderColor))
+        end
+    end)
+    addon:TryRestricted(function()
+        local bg = config.background
+        if (dead) then
+            LibEvent:trigger("tooltip.style.background", tip, 0.1, 0.1, 0.1)
+            return
+        end
+        if (not bg) then return end
+        local r, g, b
+        if (addon.colorfunc[bg.colorfunc]) then r, g, b = addon:GetRestrictedColor(bg.colorfunc, unit) end
+        if (r) then
+            LibEvent:trigger("tooltip.style.background", tip, r, g, b, tonumber(bg.alpha) or 0.8)
+        else
+            local a
+            r, g, b, a = unpack(addon.db.general.background)
+            LibEvent:trigger("tooltip.style.background", tip, r, g, b, tonumber(bg.alpha) or a)
+        end
+    end)
+    addon:TryRestricted(function()
+        ShowBigFactionIcon(tip, config, { factionGroup = nosecret((UnitFactionGroup(unit))) })
+    end)
 end)
 
 addon.ColorUnitBorder = ColorBorder

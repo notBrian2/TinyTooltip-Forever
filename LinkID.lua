@@ -11,10 +11,17 @@ local function ParseHyperLink(link)
     end
 end
 
+-- IDs show always, or while a modifier is held, or never
+local function WantsId()
+    local general = addon.db.general
+    if (general.neverShowIds) then return false end
+    return general.alwaysShowIdInfo or IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown()
+end
+
 local function ShowId(tooltip, name, value, noBlankLine)
     value = nosecret(value)
     if (not name or not value or (tooltip.IsForbidden and tooltip:IsForbidden())) then return end
-    if (IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown() or addon.db.general.alwaysShowIdInfo) then
+    if (WantsId()) then
         -- the ID line starts with "Item:"; a plain search for "Item" also matched other lines,
         -- such as Forever's "Press F6 to submit an issue for this Item", so the ID was never added
         local line = addon:FindLine(tooltip, "^" .. name .. ":")
@@ -90,7 +97,7 @@ end
 
 -- Achievement UI
 local function ShowAchievementId(self)
-    if ((IsShiftKeyDown() or IsControlKeyDown() or IsAltKeyDown() or addon.db.general.alwaysShowIdInfo) and self.id) then
+    if (WantsId() and self.id) then
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 0, -32)
         GameTooltip:SetText("|cffffdd22Achievement:|r " .. self.id, 0, 1, 0.8)
         GameTooltip:Show()

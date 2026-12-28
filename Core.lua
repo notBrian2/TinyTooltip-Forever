@@ -417,6 +417,66 @@ function addon:IsUnitRestricted(unit)
         or issecret(UnitLevel(unit)) or issecret(UnitReaction(unit, "player"))
 end
 
+-- Experimental (general.restrictedTooltips): style a restricted unit's tooltip anyway. Blizzard's
+-- lines stay as they are; TinyTooltip only adds what can be shown without reading the hidden values.
+function addon:StylesRestricted()
+    return self.db.general.restrictedTooltips and true or false
+end
+
+-- Runs one experimental step. An error skips that step instead of breaking the tooltip, and is
+-- printed once per session so it can be reported.
+local reported = false
+function addon:TryRestricted(func, ...)
+    local ok, err = pcall(func, ...)
+    if (ok) then return true end
+    if (not reported) then
+        reported = true
+        if (issecret(err)) then err = "hidden error" end
+        print("|cff00ccffTinyTooltip:|r " .. self.L["restricted.error"] .. " " .. tostring(err))
+    end
+    return false
+end
+
+-- The unit on a unit tooltip. Its token comes from the GUID, so for a restricted unit it is secret
+-- or missing; then use the token the tooltip was made with, the hovered frame's, or the mouseover.
+function addon:GetTooltipUnit(tip)
+    local unit = select(2, tip:GetUnit())
+    if (unit and not issecret(unit)) then return unit end
+    if (tip ~= GameTooltip) then return end
+    local info = tip.GetPrimaryTooltipInfo and tip:GetPrimaryTooltipInfo()
+    -- a readable GUID without a token is some other unit, not a restricted one
+    local guid = info and info.tooltipData and info.tooltipData.guid
+    if (guid and not issecret(guid)) then return end
+    if (info and nosecret(info.getterName) == "GetUnit") then
+        local token = info.getterArgs and nosecret(info.getterArgs[1])
+        if (type(token) == "string" and UnitExists(token)) then return token end
+    end
+    if (UnitExists("mouseover")) then return "mouseover" end
+end
+
+-- Colour for a restricted unit: a colour function's name or a hex colour. Returns nil for "default".
+-- The class colour can be secret: only pass it on to a colour setter.
+function addon:GetRestrictedColor(key, unit)
+    if (key == "class") then
+        local class = select(2, UnitClass(unit))
+        if (not class) then return end
+        if (not issecret(class)) then return self.colorfunc.class({ class = class }) end
+        local color = C_ClassColor.GetClassColor(class)
+        if (color) then return color.r, color.g, color.b end
+    elseif (key == "level" or key == "reaction" or key == "selection" or key == "faction") then
+        local raw = {
+            unit = unit,
+            effectiveLevel = nosecret(UnitEffectiveLevel(unit)) or nosecret(UnitLevel(unit)) or 0,
+            reaction = nosecret(UnitReaction(unit, "player")),
+            factionGroup = nosecret((UnitFactionGroup(unit))),
+        }
+        local r, g, b = self.colorfunc[key](raw)
+        return r, g, b
+    elseif (type(key) == "string" and key ~= "default") then
+        return self:GetRGBColor(key)
+    end
+end
+
 -- 全信息
 local t = {}
 function addon:GetUnitInfo(unit)
@@ -712,6 +772,12 @@ end)
 LibEvent:attachTrigger("tooltip.style.background", function(self, frame, r, g, b, a)
     LibEvent:trigger("tooltip.style.init", frame)
     local rr, gg, bb, aa = frame.style:GetBackdropColor()
+    -- once a secret colour was set, the frame's colour reads as secret from then on: don't compare
+    if (compat.anysecret(r, g, b, rr, gg, bb, aa)) then
+        if (frame.SetBackdrop) then frame:SetBackdrop(nil) end
+        if (r) then frame.style:SetBackdropColor(r, g, b, a or 1) end
+        return
+    end
     if (rr ~= r or gg ~= g or bb ~= b or aa ~= a) then
         if (frame.SetBackdrop) then frame:SetBackdrop(nil) end
         frame.style:SetBackdropColor(r or rr, g or gg, b or bb, a or aa)
@@ -792,6 +858,11 @@ end)
 LibEvent:attachTrigger("tooltip.style.border.color", function(self, frame, r, g, b, a)
     LibEvent:trigger("tooltip.style.init", frame)
     local rr, gg, bb, aa = frame.style:GetBackdropBorderColor()
+    if (compat.anysecret(r, g, b, rr, gg, bb, aa)) then
+        if (frame.SetBackdrop) then frame:SetBackdrop(nil) end
+        if (r) then frame.style:SetBackdropBorderColor(r, g, b, a or 1) end
+        return
+    end
     if (rr ~= r or gg ~= g or bb ~= b or aa ~= a) then
         if (frame.SetBackdrop) then frame:SetBackdrop(nil) end
         frame.style:SetBackdropBorderColor(r or rr, g or gg, b or bb, a or aa)
@@ -995,19 +1066,33 @@ end
 compat.AddTooltipPostCall("Unit", "OnTooltipSetUnit", function(self, data)
     if (not IsStyled(self) or not self.GetUnit) then return end
     self.tinyUnitRows = nil  -- set again by Unit.lua for unit tooltips TinyTooltip rewrites
-    local unit = select(2, self:GetUnit())
-    if (not unit or addon:IsUnitRestricted(unit)) then return end
+    self.tinyRestrictedUnit = nil
+    local experimental = addon:StylesRestricted()
+    local unit
+    if (experimental) then
+        addon:TryRestricted(function() unit = addon:GetTooltipUnit(self) end)
+    else
+        unit = select(2, self:GetUnit())
+    end
     local line1 = self:GetName() and _G[self:GetName() .. "TextLeft1"]
-    if (not line1 or issecret(line1:GetText())) then return end
+    if (not unit or not line1) then return end
+    local restricted = addon:IsUnitRestricted(unit) or issecret(line1:GetText())
+    if (restricted and not experimental) then return end
     local debug = addon.debugNextUnit and self == GameTooltip
     if (debug) then
         addon.debugNextUnit = false
+        if (restricted) then print("|cff00ccffTinyTooltip debug:|r the game hides this unit's details (experimental styling)") end
         print(format("|cff00ccffTinyTooltip debug:|r unit=%s class=[%s] creature=[%s] classif=[%s] LEVEL=[%s] PVP=[%s]",
             DebugText(unit), DebugText(UnitClass(unit)), DebugText(UnitCreatureType(unit)),
             DebugText(UnitClassification(unit)), DebugText(LEVEL), DebugText(PVP)))
         addon:DumpTooltip(self, "default", data)
     end
-    LibEvent:trigger("tooltip:unit", self, unit)
+    if (restricted) then
+        self.tinyRestrictedUnit = unit
+        LibEvent:trigger("tooltip:unit:restricted", self, unit)
+    else
+        LibEvent:trigger("tooltip:unit", self, unit)
+    end
     if (debug) then
         addon:DumpTooltip(self, "TinyTooltip")
         C_Timer.After(0.5, function() addon:DumpTooltip(self, "0.5s later") end)

@@ -62,7 +62,14 @@ end
 local function ColorStatusBar(self, value)
     if (addon.db.general.statusbarColor == "auto") then
         local unit = GetTooltipUnit()
-        if (addon:IsUnitRestricted(unit)) then return end
+        if (addon:IsUnitRestricted(unit)) then
+            if (not addon:StylesRestricted() or not UnitExists(unit)) then return end
+            addon:TryRestricted(function()
+                local r, g, b = addon:GetRestrictedColor(UnitIsPlayer(unit) and "class" or "reaction", unit)
+                if (r) then self:SetStatusBarColor(r, g, b) end
+            end)
+            return
+        end
         local r, g, b
         if (UnitIsPlayer(unit)) then
             r, g, b = GetClassColor(select(2,UnitClass(unit)))
@@ -142,7 +149,7 @@ LibEvent:attachTrigger("tooltip:show", function(self, tip)
     if (tip ~= GameTooltip) then return end
     LibEvent:trigger("tooltip.statusbar.position", addon.db.general.statusbarPosition, addon.db.general.statusbarOffsetX, addon.db.general.statusbarOffsetY)
     local w = GameTooltipStatusBar.TextString:GetWidth()
-    if (issecret(w)) then return end
+    if (issecret(w) or issecret(tip:GetWidth())) then return end
     w = w + 10
     if (GameTooltipStatusBar:IsShown() and w > tip:GetWidth()) then
         tip:SetMinimumWidth(w+2)

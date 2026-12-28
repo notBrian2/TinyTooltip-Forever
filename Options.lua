@@ -601,6 +601,8 @@ local options = {
         { keystring = "item.hideSellPrice",         type = "checkbox" },
         { keystring = "quest.coloredQuestBorder",   type = "checkbox" },
         { keystring = "general.alwaysShowIdInfo",   type = "checkbox" },
+        { keystring = "general.neverShowIds",       type = "checkbox" },
+        { keystring = "general.restrictedTooltips", type = "checkbox" },
         { keystring = "general.SavedVariablesPerCharacter",   type = "checkbox" },
     },
     pc = {
@@ -850,7 +852,7 @@ local built
 local function BuildOptions()
     if (built) then return end
     built = true
-    InitOptions(options.general, frame, 30)
+    InitOptions(options.general, frame, 27)
     InitOptions(options.pc, framePC, 29)
     InitOptions(options.npc, frameNPC, 27)
     InitOptions(options.statusbar, frameStatusbar, 36)
@@ -872,12 +874,18 @@ compat.AddOptionsCategory(frameStatusbar, frame)
 compat.AddOptionsCategory(frameSpell, frame)
 compat.AddOptionsCategory(frameFont, frame)
 compat.AddOptionsCategory(frameVariables, frame)
+
+-- For Notice.lua
+function addon:OpenGeneralOptions()
+    compat.OpenOptionsCategory(frame)
+end
+
 SLASH_TinyTooltip1 = "/tinytooltip"
 SLASH_TinyTooltip2 = "/tt"
 SLASH_TinyTooltip3 = "/tip"
 function SlashCmdList.TinyTooltip(msg, editbox)
     if (msg == "reset") then
-        BigTipDB = {}
+        BigTipDB = { notice115 = BigTipDB.notice115 }
     elseif (msg == "npc") then
         compat.OpenOptionsCategory(frameNPCScrollFrame)
     elseif (msg == "player") then

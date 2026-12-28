@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.5 (2026-12-28)
+
+- **Experimental:** tooltips in raids, dungeons and battlegrounds are now styled too. The game hides some
+  details there, and TinyTooltip used to leave the whole tooltip alone. It now keeps Blizzard's text and adds
+  class/reaction colors, the health bar color and the target line. The 3D model and the custom layout still
+  can't be shown for these units. This may not work as intended yet; turn it off under
+  **General → Experimental: Raid/Instance/Battleground Tooltips** (requested by ramanov).
+- New **General → Never Show IDs**: no item, spell or quest IDs, not even while holding SHIFT, CTRL or ALT.
+  Off by default (requested by Benjy_Boi).
+- A one-time message explains the experimental tooltips the first time you log in with this version.
+
 ## 1.1.4 (2026-12-27)
 
 - New **General → Hide Item Sell Price**: hides Blizzard's "Sell Price" line on items, for when another
